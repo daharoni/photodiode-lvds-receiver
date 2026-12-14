@@ -183,7 +183,7 @@ The CAN master (FPGA side) emits the same keys from the TLM frames so one dashbo
 | 0 | I2C_DAC | MCP4728 NACK or readback mismatch, including a live-register readback that differs from the last code written (every 2 s while HV is ON; the DAC-reset detector, firmware README s.4 step 4) | HV off |
 | 1 | I2C_ADC | ADS1115 NACK or conversion timeout | HV off |
 | 2 | DAC_EEPROM | EEPROM defaults still wrong after the boot-time provisioning write, or (corrected 2026-12-14) EEPROM check failing again after a DAC reset; the POR bit is not used, because a set POR bit means the part is powered (DS22187E Fig. 5-15 p.45, VERIFIED) | HV stays off, no enable accepted |
-| 3 | HV_OVER | AIN0 x 101.2 above hv_max + 5 V (the hardware limiter U6 holds about 228 V, decision 23) | HV off |
+| 3 | HV_OVER | AIN0 x 101.2 above hv_max + 5 V (the hardware limiter U6 on its own divider trips at 222-239 V, 229 V nominal, decision 35b) | HV off |
 | 4 | HV_UNDER | bias did not reach target within the ramp timeout, or collapsed below 70 % of set | HV off |
 | 5 | HV_STUCK | bias above 20 V more than 30 s after HV_DIS was driven high (should have decayed; LT8365 output is not actively discharged) | none possible; report |
 | 6 | CAN_BUSOFF | TWAI bus-off | HV off |

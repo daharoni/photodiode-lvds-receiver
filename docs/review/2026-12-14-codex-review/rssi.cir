@@ -1,0 +1,20 @@
+RSSI unity follower response
+.include OPAx320.LIB
+Vdd vdd 0 3.424
+Vin in 0 PWL(0 2 5u 2 5.1u 2.01)
+Xb in out vdd 0 out OPAx320
+Ris out cap 0.01
+C198 cap 0 10n
+R207 cap sense 10k
+Radc sense 0 4.29meg
+.control
+op
+print v(out)
+tran 1n 40u
+meas tran low min v(out) from=30u to=40u
+meas tran high max v(out) from=30u to=40u
+meas tran t2 trig v(out) val=2.01 rise=5 targ v(out) val=2.01 rise=6
+wrdata direct.dat v(out) v(cap)
+quit
+.endc
+.end

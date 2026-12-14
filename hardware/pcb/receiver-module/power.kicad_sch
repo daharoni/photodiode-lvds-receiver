@@ -19379,7 +19379,7 @@
 	)
 	(symbol
 		(lib_id "AharoniLab_Passive:R_Small_US")
-		(at 271.78 104.14 0)
+		(at 279.4 121.92 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -19389,7 +19389,7 @@
 		(dnp no)
 		(uuid "c4fdd879-31cc-411d-b903-0a6eb0f1632b")
 		(property "Reference" "R40"
-			(at 272.542 103.63 0)
+			(at 280.16 121.41 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -19400,7 +19400,7 @@
 			)
 		)
 		(property "Value" "2.49M 1% 0805 150V"
-			(at 272.542 105.16 0)
+			(at 280.16 122.94 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -19411,7 +19411,7 @@
 			)
 		)
 		(property "Footprint" "AharoniLab_Resistor_SMD:R_0805_2012Metric_N"
-			(at 271.78 104.14 0)
+			(at 279.4 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19422,7 +19422,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 271.78 104.14 0)
+			(at 279.4 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19433,7 +19433,7 @@
 			)
 		)
 		(property "Description" "Resistor, small US symbol"
-			(at 271.78 104.14 0)
+			(at 279.4 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19444,7 +19444,7 @@
 			)
 		)
 		(property "Validated" "No"
-			(at 271.78 104.14 0)
+			(at 279.4 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19455,7 +19455,7 @@
 			)
 		)
 		(property "Contributor" "Daniel Aharoni"
-			(at 271.78 104.14 0)
+			(at 279.4 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19466,7 +19466,7 @@
 			)
 		)
 		(property "Source" "KiCad Device library"
-			(at 271.78 104.14 0)
+			(at 279.4 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19477,7 +19477,7 @@
 			)
 		)
 		(property "ki_keywords" "r resistor"
-			(at 271.78 104.14 0)
+			(at 279.4 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19488,7 +19488,7 @@
 			)
 		)
 		(property "ki_fp_filters" "R_*"
-			(at 271.78 104.14 0)
+			(at 279.4 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19515,7 +19515,7 @@
 	)
 	(symbol
 		(lib_id "AharoniLab_Passive:R_Small_US")
-		(at 271.78 111.76 0)
+		(at 279.4 129.54 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -19525,7 +19525,7 @@
 		(dnp no)
 		(uuid "33a92c02-12c8-429f-9f10-6d040bf9edaf")
 		(property "Reference" "R41"
-			(at 272.542 111.25 0)
+			(at 280.16 129.03 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -19536,7 +19536,7 @@
 			)
 		)
 		(property "Value" "2.49M 1% 0805 150V"
-			(at 272.542 112.78 0)
+			(at 280.16 130.56 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -19547,7 +19547,7 @@
 			)
 		)
 		(property "Footprint" "AharoniLab_Resistor_SMD:R_0805_2012Metric_N"
-			(at 271.78 111.76 0)
+			(at 279.4 129.54 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19558,7 +19558,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 271.78 111.76 0)
+			(at 279.4 129.54 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19569,7 +19569,7 @@
 			)
 		)
 		(property "Description" "Resistor, small US symbol"
-			(at 271.78 111.76 0)
+			(at 279.4 129.54 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19580,7 +19580,7 @@
 			)
 		)
 		(property "Validated" "No"
-			(at 271.78 111.76 0)
+			(at 279.4 129.54 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19591,7 +19591,7 @@
 			)
 		)
 		(property "Contributor" "Daniel Aharoni"
-			(at 271.78 111.76 0)
+			(at 279.4 129.54 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19602,7 +19602,7 @@
 			)
 		)
 		(property "Source" "KiCad Device library"
-			(at 271.78 111.76 0)
+			(at 279.4 129.54 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19613,7 +19613,7 @@
 			)
 		)
 		(property "ki_keywords" "r resistor"
-			(at 271.78 111.76 0)
+			(at 279.4 129.54 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19624,7 +19624,7 @@
 			)
 		)
 		(property "ki_fp_filters" "R_*"
-			(at 271.78 111.76 0)
+			(at 279.4 129.54 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19651,7 +19651,7 @@
 	)
 	(symbol
 		(lib_id "AharoniLab_Passive:R_Small_US")
-		(at 271.78 121.92 0)
+		(at 279.4 137.16 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -19661,7 +19661,7 @@
 		(dnp no)
 		(uuid "fe88caa9-a9c9-4585-86e1-742194cc2bbf")
 		(property "Reference" "R42"
-			(at 272.542 121.41 0)
+			(at 280.16 136.65 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -19672,7 +19672,7 @@
 			)
 		)
 		(property "Value" "27.1k 0.1%"
-			(at 272.542 122.94 0)
+			(at 280.16 138.18 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -19683,7 +19683,7 @@
 			)
 		)
 		(property "Footprint" "AharoniLab_Resistor_SMD:R_0603_1608Metric_N"
-			(at 271.78 121.92 0)
+			(at 279.4 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19694,7 +19694,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 271.78 121.92 0)
+			(at 279.4 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19705,7 +19705,7 @@
 			)
 		)
 		(property "Description" "Resistor, small US symbol"
-			(at 271.78 121.92 0)
+			(at 279.4 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19716,7 +19716,7 @@
 			)
 		)
 		(property "Validated" "No"
-			(at 271.78 121.92 0)
+			(at 279.4 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19727,7 +19727,7 @@
 			)
 		)
 		(property "Contributor" "Daniel Aharoni"
-			(at 271.78 121.92 0)
+			(at 279.4 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19738,7 +19738,7 @@
 			)
 		)
 		(property "Source" "KiCad Device library"
-			(at 271.78 121.92 0)
+			(at 279.4 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19749,7 +19749,7 @@
 			)
 		)
 		(property "ki_keywords" "r resistor"
-			(at 271.78 121.92 0)
+			(at 279.4 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19760,7 +19760,7 @@
 			)
 		)
 		(property "ki_fp_filters" "R_*"
-			(at 271.78 121.92 0)
+			(at 279.4 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19787,7 +19787,7 @@
 	)
 	(symbol
 		(lib_id "AharoniLab_Passive:C_Small")
-		(at 281.94 121.92 0)
+		(at 294.64 137.16 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -19797,7 +19797,7 @@
 		(dnp no)
 		(uuid "8689b1b7-349d-4024-aa4c-b9293736c2b4")
 		(property "Reference" "C34"
-			(at 282.702 121.41 0)
+			(at 295.4 136.65 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -19808,7 +19808,7 @@
 			)
 		)
 		(property "Value" "100pF C0G"
-			(at 282.702 122.94 0)
+			(at 295.4 138.18 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -19819,7 +19819,7 @@
 			)
 		)
 		(property "Footprint" "AharoniLab_Capacitor_SMD:C_0603_1608Metric_N"
-			(at 281.94 121.92 0)
+			(at 294.64 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19830,7 +19830,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 281.94 121.92 0)
+			(at 294.64 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19841,7 +19841,7 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
-			(at 281.94 121.92 0)
+			(at 294.64 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19852,7 +19852,7 @@
 			)
 		)
 		(property "Validated" "No"
-			(at 281.94 121.92 0)
+			(at 294.64 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19863,7 +19863,7 @@
 			)
 		)
 		(property "Contributor" "Daniel Aharoni"
-			(at 281.94 121.92 0)
+			(at 294.64 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19874,7 +19874,7 @@
 			)
 		)
 		(property "Source" "KiCad Device library"
-			(at 281.94 121.92 0)
+			(at 294.64 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19885,7 +19885,7 @@
 			)
 		)
 		(property "ki_keywords" "capacitor cap"
-			(at 281.94 121.92 0)
+			(at 294.64 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19896,7 +19896,7 @@
 			)
 		)
 		(property "ki_fp_filters" "C_*"
-			(at 281.94 121.92 0)
+			(at 294.64 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20091,7 +20091,7 @@
 		)
 	)
 	(label "HV_OUT"
-		(at 271.78 101.6 0)
+		(at 279.4 119.38 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -20101,47 +20101,47 @@
 		(uuid "233bc10a-c62b-416c-9e1c-ae32062bf8af")
 	)
 	(label "HV_OVP_MID"
-		(at 271.78 106.68 0)
+		(at 279.4 124.46 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "a144a581-89d7-465d-a058-425c1952f5ad")
 	)
 	(label "HV_OVP_MID"
-		(at 271.78 109.22 0)
+		(at 279.4 127 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "81bade07-5dd4-4720-ac60-972e289d96a1")
 	)
 	(label "OVP_REF"
-		(at 271.78 114.3 0)
+		(at 279.4 132.08 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "df061c69-fe4d-431f-b05c-a2d629d18bf5")
 	)
 	(label "OVP_REF"
-		(at 271.78 119.38 0)
+		(at 279.4 134.62 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "74778cea-e3c9-4a0d-aca6-2bd637d6188c")
 	)
 	(label "OVP_REF"
-		(at 281.94 119.38 0)
+		(at 294.64 134.62 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -20152,7 +20152,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 271.78 124.46 270)
+		(at 279.4 139.7 270)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -20162,7 +20162,7 @@
 		)
 		(uuid "987e7523-3578-49c0-971b-25c839e7ba08")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 271.78 124.46 0)
+			(at 279.4 139.7 0)
 			(hide yes)
 			(effects
 				(font
@@ -20173,7 +20173,7 @@
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 281.94 124.46 270)
+		(at 294.64 139.7 270)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -20183,7 +20183,7 @@
 		)
 		(uuid "5274fe2e-6141-43c0-91a1-02daef098bd1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 281.94 124.46 0)
+			(at 294.64 139.7 0)
 			(hide yes)
 			(effects
 				(font

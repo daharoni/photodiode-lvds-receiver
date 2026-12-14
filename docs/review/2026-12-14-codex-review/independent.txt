@@ -1,0 +1,15 @@
+Independent pass, d293438. Before opening review material.
+BLOCK 1 Q3 loses disable on 3V3_D loss and U63 clamps OVP, POR not event, 20/21/32
+BLOCK 2 OVP R*C lag and DC gain/cathode current, TP53, 23
+BLOCK 3 wrong DAC V/code in compiled sources, harness fails 3 and slope step, 19
+BLOCK 4 laptop loopback physically drives CAN, 14
+BLOCK 5 no downstream bleeder, reverse fault paths, probe danger, 24
+BLOCK 6 J50 0.2 G85 and tolerance window
+MAJOR 7 optical interface 240>200, C50 surge, no min VBR, rated limit
+MAJOR 8 C198 placed on U30B, ADC caps wrong side, ngspice
+MAJOR 9 U1 worst case 3.302 + thermal (32)
+MAJOR 10 U4 0.5 A recommendation vs 300 mA, eFuse margin
+MAJOR 11 HV surface distances incl D10 upper side and Q1 to R32
+MAJOR 12 D50 5.0 < 5.25 (34)
+MAJOR 13 optical geometry/window, wavelength conflict
+MINOR 14 BOM examples incompatible, DFM availability, C5/6/7 derating

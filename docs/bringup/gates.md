@@ -63,7 +63,7 @@ Acceptance: CAD and fab checks below pass before any board order.
 
 - [ ] Impedance calculator, DFM and quote with filled and capped vias (above)
 - [ ] Written JLCPCB CAM confirmation of the J50 0.20 mm shell slots and the 0.40 +0.05/-0 mm finished holes of the B-row pins (decision 35, review finding 12)
-- [ ] BOM freeze with manufacturer part numbers (decision 35f: C8/C50 HRE CGA1210C0G103J631QT, L2 Murata DFE201210U-R47M=P2, U64 SN65HVD230DR, D5 S1JFL) and consignment or hand-solder of D10 and U20, which JLCPCB/LCSC do not stock in a usable way
+- [ ] BOM freeze with manufacturer part numbers (decision 35f: C8/C50 HRE CGA1210C0G103J631QT, L2 Murata DFE201210U-R47M=P2, U64 SN65HVD230DR, D5 S1JFL) consignment or hand-solder of D10 (not stocked by LCSC), U20 stock confirmed at order time (LCSC C3659272, low stock) or consigned, and the UNRESOLVED part checks of decision 35f closed: Bivar spacer fit on the S12023 leads, the HRE capacitor datasheet, the Murata L2 land pattern
 - [ ] D10 spacer Bivar 116-060 (nylon, 1.5 mm, TO-18) on order with the board
 - [ ] Final DRC disposition re-checked (11 items accepted in writing, decision 33, `docs/review/2026-10-22-rev-a-review/README.md`) after Daniel's routing of the decision 35 parts, and the 18 unconnected items of 2026-12-14 are zero
 - [ ] Pre-order CAD checks: symbols/footprints/pin maps, ERC, DRC, stackup
