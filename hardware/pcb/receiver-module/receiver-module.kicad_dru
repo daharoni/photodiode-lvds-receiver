@@ -74,7 +74,14 @@
   (constraint edge_clearance (min 1.0mm)))
 
 # Exposed HV pads versus copper of another net: IPC-2221B B2, 171-250 V uncoated = 1.25 mm
-# (secondary source, see doc section 4.4). Zones excluded (they use the netclass 1.0 mm).
+# (secondary source, see doc section 4.4). Zone fills have a separate rule below.
+# R10.2 / R11.1 is about 165 V at 220 V output. Keep unrelated external
+# copper 1.25 mm away. The neighboring divider step at R10.1 differs by
+# about 55 V and retains the HV_LADDER spacing. Fills use hv pad to zone.
+(rule "upper FB divider to unrelated copper"
+  (condition "A.NetName == 'Net-(R10-Pad2)' && A.Net != B.Net && B.NetName != 'Net-(R10-Pad1)' && B.Type != 'Zone'")
+  (constraint clearance (min 1.25mm)))
+
 (rule "hv pad clearance"
   (condition "A.hasNetclass('HV') && A.Type == 'Pad' && B.Net != A.Net && B.Type != 'Zone'")
   (constraint clearance (min 1.25mm)))
