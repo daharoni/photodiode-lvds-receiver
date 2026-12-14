@@ -117,16 +117,18 @@ The board now has 231 footprints. Coordinates below are in mm from the top-left 
 - D50 stays over C32/C33. The 0.55 mm F.Cu traces connect to additional VBUS and GND vias at (70.45, 18.575) and (71.4, 16.65), with 0.4 mm links on B.Cu. The original vias remain.
 - KiCad 10.0.5 DRC with zones refilled went from 18 unconnected items to 0. The 11 decision 33 items are unchanged (4 differential gap, 1 uncoupled length, 5 silk edge, 1 silk overlap). The separate schematic parity check still reports the same 199 field warnings. No rules or exclusions changed. This is a layout candidate pending independent review.
 
-### A0 build 01 · local DFM candidate (2026-12-14)
+### A0 build 02 · local DFM candidate (2026-12-14)
 
-**PROPOSED. No order or hardware test.** This supersedes the October open copper list. Use only the matching Gerber, BOM and CPL set for build 01. The native board includes paste on hand-fit and DNP parts. A normal full-board paste export will not match this assembly plan.
+Build 02 uses [library PR #71](https://github.com/Aharoni-Lab/kicad-lab-library/pull/71) at [2ab2ba9](https://github.com/Aharoni-Lab/kicad-lab-library/commit/2ab2ba98661027de260f83c2d53e661b4fbe34b0). The two J50 center reliefs are 0.45 × 1.60 mm plated GND slots in 0.85 × 2.00 mm pads, preserving a 0.20 mm nominal ring. Their centers, the other connector holes and all placement coordinates are unchanged. This is a lab deviation from the Würth drawing. Confirm acceptable relief geometry with Würth and finished slots with CAM before ordering.
+
+**PROPOSED. No order or hardware test.** This supersedes the October open copper list. Use only the matching Gerber, BOM and CPL set for build 02. The native board includes paste on hand-fit and DNP parts. A normal full-board paste export will not match this assembly plan.
 
 - Added a bottom +5V zone at U5/U1/U4. Its three filled regions connect through In3. The 0.5 mm SIG_IN feed to L2 stays. Added companion vias at U5, U1, U4 and L2, widened the VBUS and +5V feeds, 5V_HVIN and SW, moved C5 next to D1 with R7 on the D3 branch, and added 21 ground stitches. All 260 vias require filled and capped fabrication.
 - TH1 is now at (10.27, 29.65) mm relative to the top-left corner. The TIA window is rectangular. TP2 moved to the R27 branch. The upper feedback divider node has a 1.25 mm rule to unrelated copper. R214's value is on F.Fab.
 - TP56 is VBUS and TP57 is the eFuse output. Both are board-only, as are three 1 mm fiducials per side with 2 mm mask openings. Silkscreen identifies the project, repository, revision/build, HV area, APD polarity, controls, probes and header. Designators remain on user layers. J51 pins 1–6 are GND, LVDS_DBG_N, LVDS_DBG_P, CAN_P, CAN_N and AUX.
 - VERIFIED in KiCad 10.0.5 with zones refilled and again from disk. 239 footprint entries, zero opens, the same 11 accepted DRC findings and 199 field warnings. ERC 0/0. See [G4a](../../../docs/bringup/gates.md) before ordering.
 
-**Do not power the proposed JLC assembly as received.** The 166 placements omit 12 required SMD parts (R8–R11, R17, R18, R20, R32, R42, L2, C8 and C50), D10 and J51. The hand-fit list is separate from DNP. Fit and independently check the 12 parts before any power. Keep D10 off until protected tests pass. This split is specific to the local A0 build 01 candidate.
+**Do not power the proposed JLC assembly as received.** The 166 placements omit 12 required SMD parts (R8–R11, R17, R18, R20, R32, R42, L2, C8 and C50), D10 and J51. The hand-fit list is separate from DNP. Fit and independently check the 12 parts before any power. Keep D10 off until protected tests pass. This split is specific to the local A0 build 02 candidate.
 
 ## Fabrication settings (JLCPCB, 6 layers) - PROPOSED
 
@@ -176,5 +178,5 @@ $K pcb export drill --format excellon --drill-origin absolute --excellon-zeros-f
    -o hardware/pcb/receiver-module/fab/ $B
 ```
 
-Inner layer files are named by user layer name (`-GND1.g1`, `-SIG_IN.g2`, `-PWR.g3`, `-GND2.g4`), which keeps the Protel .G1-.G4 order JLCPCB needs. Excellon settings in the GUI (Fabrication Outputs > Drill Files): Excellon, millimetres, zeros format Decimal, origin Absolute (matches Gerber; leave "use drill/place file origin" off), oval holes Alternate drill mode, PTH and NPTH in separate files (box "single file" unticked), drill map ticked. Run DRC to zero errors first; layout is not done, so this has not been done for a real release.
+Inner layer files are named by user layer name (`-GND1.g1`, `-SIG_IN.g2`, `-PWR.g3`, `-GND2.g4`), which keeps the Protel .G1-.G4 order JLCPCB needs. Excellon settings in the GUI (Fabrication Outputs > Drill Files): Excellon, millimetres, zeros format Decimal, origin Absolute (matches Gerber; leave "use drill/place file origin" off), oval holes Alternate drill mode, PTH and NPTH in separate files (box "single file" unticked), drill map ticked. Check the accepted DRC disposition and use the selective paste layers described above for the partial assembly.
 
