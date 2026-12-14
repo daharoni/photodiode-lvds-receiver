@@ -6393,7 +6393,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10nF 500V C0G"
+		(property "Value" "10nF 630V C0G 1210"
 			(at 52.8 111.76 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6482,6 +6482,39 @@
 			)
 		)
 		(property "ki_fp_filters" "C_*"
+			(at 50.8 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "HRE (alt. KEMET C1210C103JDGACTU 1 kV)"
+			(at 50.8 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "CGA1210C0G103J631QT"
+			(at 50.8 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C42371714"
 			(at 50.8 111.76 0)
 			(hide yes)
 			(show_name no)

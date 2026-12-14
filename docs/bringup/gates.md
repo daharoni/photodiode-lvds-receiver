@@ -2,6 +2,8 @@
 
 No gate has been started. Goals marked "goal" are provisional, not user-approved requirements.
 
+2026-12-14: Daniel deferred the bench and arena measurements ("we should move forward without them", decision 35); design work proceeds without them, so every G1 item below stays open and every number in the design docs stays calculated, not measured.
+
 ## G1: fast-path proof
 
 Simulation inputs (SIMULATED, ngspice 47 with TI models, `docs/simulation/README.md`; no parasitics, no tolerances, nothing measured): compare each G1 measurement below with the simulated number named in its item. The sims could not show: the cascade OPA857 -> C51 -> OPA855 end to end; the TLV3605 or any noise/BER (no model); the real OPA855 clip level and recovery (the model clips 0.25-0.35 V below the datasheet VOL and limit-cycles); the OPA855 loop-gain phase in a second simulator (ngspice AC polarity quirk); the OPA857 at 6 pF in silicon (model validated only at 1.5 pF); PCB and package parasitics, tolerances, temperature.
@@ -28,6 +30,12 @@ Acceptance: optical eye at the fixed post-amp gain is open at target rate across
 - [ ] eFuse U5 TPS259631 (decision 14): measure OV cut-off (calculated 5.76-6.20 V), UVLO rising/falling (4.06-4.32 V / 3.72-4.00 V), ILIM (0.68-0.84 A) and first-plug inrush with C32 47 nF and the estimated 25 uF on +5V (calculated ramp about 5.3 ms, about 23 mA); check FLT and the IMON test point
 - [ ] Fan-out U50 (SN65LVDS104): LVDS eye at the receptacle on both TX pairs through a 2 m certified cable at 50 Mb/s, VOD and common mode against the ECP5 +-100 mV threshold, 3V3 current with outputs 1-3 enabled; J51 output 3 scope eye
 - [ ] USB auto-reset and download through the 22 ohm R193/R194 and the USBLC6: esptool/browser flashing of an empty-flash module from a laptop root port, RESET/BOOT recovery, 3V3_D rise versus the EN RC
+- [ ] 3V3_D rail-loss test (decision 35a) on a protected dummy load (current-limited, HV-rated load, never an APD or TIA): with 5 V present, short 3V3_D, then remove it, then slowly collapse it with a bench supply; HV must stop each time (EN = 0.618 x 3V3_D, converter off below 3V3_D = 2.50 to 2.66 V calculated, LT8365 Rev. A p.4 thresholds). Also record RESET behaviour and a blank-flash module in the same test
+- [ ] OVP limiter fault test (decision 35b) on a protected dummy load: open the FBX ladder (lift R8 or short FBX through 1 M), record the trip voltage at the cathode side and the SW peak with a probe at the switch node; calculated trip 229 V nominal, band 222.0 to 238.8 V, SW peak at most 143 V (150 V abs max). If the trip reads below 225 V, cap the firmware hv_max below it (the DAC top of range is 219 V)
+- [ ] Discharge time below the clamp (decision 35d): with D5 fitted, turn HV off from 220 V and record the time for the APD-side bias to fall to 30 V with a high-impedance HV-rated method (not a 50 ohm termination); calculated tau 0.4 to 0.8 s, 220 V to 30 V in about 0.8 to 1.6 s
+- [ ] Clamp current with D5 fitted (decision 35d): inject 10-250 uA at the APD node and confirm the clamp knee and the cathode short current (about 6 mA with R19 + R50) are unchanged by D5; check D5 reverse leakage does not shift the clamp
+- [ ] D50 leakage (decision 35h): measure VBUS current into the SMF5.0A at 5.25 V and at the eFuse cut-off; its standoff is below the USB maximum, so leakage of some hundreds of uA is possible; if it is a problem, fit the SMF6.0A drop-in
+- [ ] U4 peak current at boot and flash write (decision 35h): measure the 3V3_D current peaks against the 300 mA TPS7A2033 rating (the ESP32-C6-MINI-1 recommends a 0.5 A supply; the radio is never started)
 - [ ] USB-alone self-test current: total +5V input current at dark, with HV at 220 V and 0.5-1 mA load, and at ESP32 boot/flash-write peaks, against the 0.19 A (0.24 A margin) estimate and the 0.5 A USB default; measure the CC1/CC2 voltages at the pins and at the ADC (CC1_SENSE/CC2_SENSE) with a real source port and with 2-3 laptops/hubs; confirm class and orientation classification
 
 ## G2: range-trim proof (replaces the detector-coupon proof; decision 12)
@@ -47,16 +55,27 @@ Goal: show that the ESP32's slow trim (APD bias via DAC_HV, TIA_CTRL 20k/5k) hol
 - [ ] Latch/shutdown/independent-clock timeout behaviour; CAN link under load; module identity
 - [ ] 6.63 MHz field injection with the module in the housing
 
-## G4: system proof
+## G4a: pre-order checks (before any board is ordered; split from G4 by decision 35)
 
 - Pre-order (decision 14 / fab settings): order the receiver module at JLCPCB with "Min via hole size/diameter" = 0.25 mm/(0.35/0.4 mm) (the high-precision tier; JLCPCB then auto-selects "4-Wire Kelvin Test" and "FR4 Tg155", extra cost), 6 layers, JLC06161H-3313, ENIG, impedance control; confirm the 90/100 ohm trace geometries in JLCPCB's impedance calculator (ours are computed, PROPOSED); the J50 hole waiver in `receiver-module.kicad_dru` relies on the DFM pass with that option on 2026-10-09 (`hardware/pcb/j50-dfm-test`). Via covering = "Epoxy Filled & Capped" for ALL vias (decision 30; 155 of 209 vias are in pads): confirm at quote time that JLCPCB's DFM accepts 0.25/0.45 vias with filling on that tier, and record the price. PROPOSED.
 
-Acceptance: BER measured against known transmitted truth meets the approved target (BER <= 1e-9 is a provisional goal); redundancy works; CAD checks pass before any board order.
+Acceptance: CAD and fab checks below pass before any board order.
+
+- [ ] Impedance calculator, DFM and quote with filled and capped vias (above)
+- [ ] Written JLCPCB CAM confirmation of the J50 0.20 mm shell slots and the 0.40 +0.05/-0 mm finished holes of the B-row pins (decision 35, review finding 12)
+- [ ] BOM freeze with manufacturer part numbers (decision 35f: C8/C50 HRE CGA1210C0G103J631QT, L2 Murata DFE201210U-R47M=P2, U64 SN65HVD230DR, D5 S1JFL) and consignment or hand-solder of D10 and U20, which JLCPCB/LCSC do not stock in a usable way
+- [ ] D10 spacer Bivar 116-060 (nylon, 1.5 mm, TO-18) on order with the board
+- [ ] Final DRC disposition re-checked (11 items accepted in writing, decision 33, `docs/review/2026-10-22-rev-a-review/README.md`) after Daniel's routing of the decision 35 parts, and the 18 unconnected items of 2026-12-14 are zero
+- [ ] Pre-order CAD checks: symbols/footprints/pin maps, ERC, DRC, stackup
+- [ ] Independent CAD review after decision 35 (the 2026-12-14 review found single faults earlier decisions did not cover)
+- [ ] D10 pad spacing waiver (decision 25): confirm the ordered footprint has the 1.0 mm pads (lab-library PR #65, merged), then after assembly clean the APD end and conformal-coat the solder side around D10 with the window kept clear; the cathode-to-case gap is 0.80 mm, below the uncoated figure and above the 0.4 mm coated one ; mount D10 on its 1.5 mm insulating TO-18 spacer (decision 26) before soldering, window centred on the can, and record the spacer part once chosen
+
+## G4b: system tests after build
+
+Acceptance: BER measured against known transmitted truth meets the approved target (BER <= 1e-9 is a provisional goal); redundancy works.
 
 - [ ] BER vs known transmitted truth
 - [ ] Redundancy tests: skew, missing lane, conflicting frames, CRC errors, rejoin
-- [ ] Pre-order CAD checks: symbols/footprints/pin maps, ERC, DRC, stackup, independent review
-- [ ] D10 pad spacing waiver (decision 25): confirm the ordered footprint has the 1.0 mm pads (lab-library PR #65 merged or checked out), then after assembly clean the APD end and conformal-coat the solder side around D10 with the window kept clear; the cathode-to-case gap is 0.80 mm, below the uncoated figure and above the 0.4 mm coated one ; mount D10 on its 1.5 mm insulating TO-18 spacer (decision 26) before soldering, window centred on the can, and record the spacer part once chosen
 - [ ] Laptop foreign-host test (decision 14): plug a module into two different laptops (ideally two OSes/vendors, USB 3 Type-C), scope the CAN pins and the LVDS pair: does the host treat the 10-25 kohm per pin CAN load as a termination, SS receiver-detect, SBU handling; module stays harmless and the CAN is silent; decide the foreign-host mitigations (draft open item 3) afterwards
 - [ ] 3 m cable check (decision 14): for a specific candidate passive cable, DC continuity of the SS wires (A2 to B11 etc.: a few ohms for passive full-featured), then scope LVDS and CAN through it; accept 3 m only for that cable
 - [ ] CAN with 14 stubs (decision 14): bus with one split termination at the breakout, 125 kbit/s, R199 100 k, stubs up to 3 m: error counters, edges

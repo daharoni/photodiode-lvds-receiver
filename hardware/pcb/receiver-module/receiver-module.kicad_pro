@@ -757,6 +757,10 @@
         "pattern": "Net-(R8-Pad2)"
       },
       {
+        "netclass": "HV_LADDER",
+        "pattern": "/Power/HV_OVP_MID"
+      },
+      {
         "netclass": "DIFF90",
         "pattern": "*/LVDS_OUT1_P"
       },

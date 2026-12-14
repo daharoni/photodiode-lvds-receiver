@@ -1,3 +1,5 @@
 # Mechanical
 
 Enclosure, optical filter holder and mounting are TBD. The intent is a shielded aluminum housing (the module sits in a 6.63 MHz quasistatic cavity resonance wireless-power field) with a swappable optical bandpass filter window so one module serves both the 630 nm red and 765 nm NIR emitters. There are no size constraints now; smaller is better, and the board will be condensed after electrical validation. Detector-to-window geometry depends on the detector choice (open item).
+
+Filter aperture check (review finding 15, decision 35; PROPOSED, nothing measured or modelled): the S12023-10 window is 2 mm minimum with a 1 mm active area and +-0.2 mm centring (Hamamatsu KAPD1007E19 p.4). At the arena edge (35 cm lateral, 50 cm height) the light arrives well off-axis, so a ray through a filter stack can clip the clear aperture of the holder before it reaches the 1 mm active area. The filter holder therefore needs an off-axis aperture check (stack thickness, bore diameter and distance to the APD window against the worst-case ray angle). The optical axis is 1.27 mm from the D10 footprint origin.

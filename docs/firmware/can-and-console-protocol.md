@@ -143,6 +143,7 @@ The console is the ESP-IDF REPL on the USB CDC port (CONFIG_ESP_CONSOLE_USB_SERI
 | `identify [s]` | blink LED | (IDENTIFY) |
 | `serial set <n>`, `rev set <n>` | write-once identity | serial, board_rev |
 | `node set <1..14>` | CAN node ID | node |
+| `can txtest` | arms the physical CAN loopback self-test once (one-shot, refused in bus mode; ESP-IDF v5.5.5 loopback also transmits on the bus, so a lone module must stay silent unless told otherwise). Without it, self-test step 7 reports `skip` as "SKIPPED tx silent; arm: can txtest" (decision 14, firmware README s.8 step 7, can_link README) | |
 | `dac show` / `dac provision` | read MCP4728 input registers and EEPROM / re-run by hand the power-on-default write that boot step 4 does automatically (guarded, asks `dac provision confirm`) | |
 | `can stat` | TEC, REC, bus state, frames seen, master heartbeat age | |
 | `faults`, `faults clear` | list / clear | faults |
@@ -179,9 +180,9 @@ The CAN master (FPGA side) emits the same keys from the TLM frames so one dashbo
 
 | Bit | Name | Condition | HV action |
 |---|---|---|---|
-| 0 | I2C_DAC | MCP4728 NACK or readback mismatch | HV off |
+| 0 | I2C_DAC | MCP4728 NACK or readback mismatch, including a live-register readback that differs from the last code written (every 2 s while HV is ON; the DAC-reset detector, firmware README s.4 step 4) | HV off |
 | 1 | I2C_ADC | ADS1115 NACK or conversion timeout | HV off |
-| 2 | DAC_EEPROM | EEPROM defaults still wrong after the boot-time provisioning write, or DAC POR bit seen while HV was on | HV stays off, no enable accepted |
+| 2 | DAC_EEPROM | EEPROM defaults still wrong after the boot-time provisioning write, or (corrected 2026-12-14) EEPROM check failing again after a DAC reset; the POR bit is not used, because a set POR bit means the part is powered (DS22187E Fig. 5-15 p.45, VERIFIED) | HV stays off, no enable accepted |
 | 3 | HV_OVER | AIN0 x 101.2 above hv_max + 5 V (the hardware limiter U6 holds about 228 V, decision 23) | HV off |
 | 4 | HV_UNDER | bias did not reach target within the ramp timeout, or collapsed below 70 % of set | HV off |
 | 5 | HV_STUCK | bias above 20 V more than 30 s after HV_DIS was driven high (should have decayed; LT8365 output is not actively discharged) | none possible; report |
@@ -205,7 +206,13 @@ Defined in `firmware/esp32/README.md` s.8: steps, pass criteria and the LED patt
 ```
 {"selftest":{"mode":"full","sn":17,"ver":"0.1.0","pass":true,
  "steps":[{"id":"i2c","r":"pass"},{"id":"dac_eeprom","r":"pass"}, ...],
- "hv_peak_v":107.2,"hv_floor_v":107.1,"usb_ma_est":null}}
+ "hv_peak_v":50.6,"hv_floor_v":50.3,"usb_ma_est":null}}
 ```
 
 Step result values: `pass`, `fail`, `skip`, `info`. UNRESOLVED: nothing measured; every window in the README is a first guess until the first board.
+
+Updates 2026-12-14 (firmware README s.4 step 4 and s.8, PROPOSED, nothing run on a board):
+- Step 7 (CAN) is `skip` unless armed with `can txtest`, and always `skip` in bus mode or on an active bus. Reason: the ESP-IDF v5.5.5 TWAI loopback also transmits on the bus, and a lone module on a laptop must stay silent on CAN.
+- Step 9 (HV supply, `full` only) windows: bias floor at DAC_HV 0xFFF within 40-60 V (nominal 50.3 V at 25 C, decision 19), and the code-to-volt slope between 40 and 65 V per V (nominal 51.3). Both windows are first guesses, UNRESOLVED until measured. The 107 V floor in the older JSON example above predates decision 19 (the DAC_HV transfer is now 41.3 mV per code, 50.3 V at code 0xFFF, 219.4 V at code 0, 25 C, calculated).
+- `dac provision confirm` runs the boot-time EEPROM provisioning by hand (same guard: only after a power cycle, nothing when the EEPROM already reads correct).
+- The HV arrival timeout is 15 s (the DAC span is 169 V at the 20 V/s slew limit, 8.5 s plus a 1 s dwell).

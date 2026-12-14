@@ -17,7 +17,7 @@ Performance beats cost. No backward compatibility with the Miniscope Zero headst
 
 1. Analog-first is a firm user decision: slicing is analog and the signal
    path from APD to LVDS needs nothing from the ESP32. The APD bias is
-   enabled only by the provisioned ESP32 (decision 20: HV_DIS interlock), so
+   enabled only by the provisioned ESP32 (decision 20: HV_DIS interlock) and only with a live 3V3_D (decision 35a), so
    an unprogrammed module is safe but dark (decision 21). Do not propose an
    MCU/ADC-first architecture. The ESP32-C6 (decisions 11, 12) does slow range
    trim only (APD bias DAC, TIA gain select), monitors, slow GPIO and the CAN link.
@@ -64,7 +64,7 @@ Performance beats cost. No backward compatibility with the Miniscope Zero headst
 - CLI: `/Users/daharoni/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli` (KiCad 10.0.5; not on PATH) (ERC, DRC, exports).
 - Six sheets since decision 12: Power, Front End, Slicer, Monitor, Connector, Controller (the detector/AGC sheets are gone).
 - Fab outputs under `hardware/pcb/*/fab/` are ignored by git except under `release/`.
-- Layout status (2026-10-12): 6-layer JLC06161H-3313, 75 x 50 mm placeholder outline, 223 component footprints placed plus the four mounting holes H1-H4 (222 before D50 was added 2026-10-25, 221 before R214 was added 2026-10-23, 223 before the J50 shield RC was removed 2026-10-22), routing complete since mid-October 2026 (0 unconnected pads, DRC 11 items (2026-10-25) all accepted in writing in `docs/review/2026-10-22-rev-a-review/README.md`; all vias epoxy filled and capped, decision 30); see `hardware/pcb/receiver-module/README.md`.
+- Layout status (2026-10-12, updated 2026-12-14): 6-layer JLC06161H-3313, 75 x 50 mm placeholder outline, 227 component footprints plus the four mounting holes H1-H4 = 231 footprint entries since decision 35 added R40, R41, R42, C34 and D5, parked off the outline at x 82 mm; 18 unconnected items remain by intent, pending Daniel's placement and routing since 2026-12-14; before that: 223 component footprints placed plus the four mounting holes H1-H4 (222 before D50 was added 2026-10-25, 221 before R214 was added 2026-10-23, 223 before the J50 shield RC was removed 2026-10-22), routing complete since mid-October 2026 (0 unconnected pads, DRC 11 items (2026-10-25) all accepted in writing in `docs/review/2026-10-22-rev-a-review/README.md`; all vias epoxy filled and capped, decision 30); see `hardware/pcb/receiver-module/README.md`.
 
 ## Key standing corrections (details in decision-log.md)
 
@@ -73,15 +73,15 @@ AC-couple everything after the TIA (OUTN is 1.83 V); comparator slices at the AC
 (decision 12 superseded the VGA/AGC corrections 1, 4, 5, 7, 8, 9); TLV3605 SHDN is
 active-low and not a guaranteed zero; FPGA watchdog uses an independent clock; APD bias
 100-220 V (HV safety rules: 200 V creepage/clearance, series current limit, keep-out from
-TIA input, HV off until the ESP32 drives HV_DIS low); module DACs (MCP4728) are 12-bit.
+TIA input, HV off until the ESP32 drives HV_DIS low and 3V3_D is up); module DACs (MCP4728) are 12-bit.
 
 ## Bring-up gates
 
 - G1 fast-path proof: APD facts (VBR, gain vs bias, tempco), APD bias supply, supplies, optical eye at the fixed post-amp gain, TIA->post-amp coupling, comparator small-signal, eFuse, fan-out, USB.
 - G2 range-trim proof: RSSI vs photocurrent, single-setting BER window, trim-loop step response, M vs bias and temperature.
 - G3 system-behaviour proof: dark start, fade and return, DAC_TH eye walk, latch/timeout/CAN, 6.63 MHz field injection.
-- G4 system proof: BER against known truth, redundancy tests, pre-order CAD checks.
-Do not order PCBs before the pre-order checks in G4 pass.
+- G4a pre-order checks (impedance, DFM/quote, J50 holes, BOM freeze, final DRC, CAD review); G4b system proof after build: BER against known truth, redundancy, foreign host, cables, CAN.
+Do not order PCBs before the pre-order checks in G4a pass.
 
 ## Open risks
 

@@ -3034,18 +3034,6 @@
 		(uuid "05b11af6-54cb-4af7-882b-903e540c9886")
 	)
 	(junction
-		(at 345.44 152.4)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "10ed92b4-2dfe-4eb5-b02e-95f35fce8692")
-	)
-	(junction
-		(at 345.44 134.62)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "13fa09e5-3f37-4a2b-b516-3d30e841d2a5")
-	)
-	(junction
 		(at 345.44 73.66)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3104,12 +3092,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "e443d4e1-fcea-4f08-b23b-476c946fa520")
-	)
-	(junction
-		(at 345.44 116.84)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "fe3492a5-f928-49b1-955c-065ca73aba9f")
 	)
 	(no_connect
 		(at 185.42 121.92)
@@ -3559,16 +3541,6 @@
 	)
 	(wire
 		(pts
-			(xy 345.44 134.62) (xy 345.44 137.16)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4c0e242c-17da-4dcd-9671-6406f4ea613d")
-	)
-	(wire
-		(pts
 			(xy 167.64 76.2) (xy 167.64 78.74)
 		)
 		(stroke
@@ -3746,16 +3718,6 @@
 			(type default)
 		)
 		(uuid "6c21c7db-47a6-468a-b6b5-07c636690eeb")
-	)
-	(wire
-		(pts
-			(xy 345.44 152.4) (xy 345.44 154.94)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6e738745-62d1-4597-8340-d4d65665b3d8")
 	)
 	(wire
 		(pts
@@ -4036,16 +3998,6 @@
 			(type default)
 		)
 		(uuid "99b22ad0-60c9-4d0d-8a86-749d34d634a6")
-	)
-	(wire
-		(pts
-			(xy 345.44 116.84) (xy 345.44 119.38)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9a36431d-1f46-4a6c-991f-43dc0e4decf4")
 	)
 	(wire
 		(pts
@@ -10227,7 +10179,7 @@
 				)
 			)
 		)
-		(property "Value" "SN65HVD230D"
+		(property "Value" "SN65HVD230DR"
 			(at 274.32 214.63 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10293,7 +10245,7 @@
 				)
 			)
 		)
-		(property "MPN" "SN65HVD230D"
+		(property "MPN" "SN65HVD230DR"
 			(at 266.7 198.12 0)
 			(hide yes)
 			(show_name no)
@@ -10338,6 +10290,17 @@
 			)
 		)
 		(property "ki_fp_filters" "SOIC*3.9x4.9mm*P1.27mm*"
+			(at 266.7 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C12084"
 			(at 266.7 198.12 0)
 			(hide yes)
 			(show_name no)
@@ -14109,6 +14072,36 @@
 				)
 			)
 		)
+	)
+	(label "ADC_AIN0"
+		(at 345.44 119.38 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "1de3522f-2296-4753-a3d1-ef8009a22057")
+	)
+	(label "ADC_AIN1"
+		(at 345.44 137.16 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "a57990ac-900f-411f-9bac-a040d0e39709")
+	)
+	(label "ADC_AIN2"
+		(at 345.44 154.94 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "289db585-8385-4bed-9247-5115f32e20ff")
 	)
 	(sheet_instances
 		(path "/"
