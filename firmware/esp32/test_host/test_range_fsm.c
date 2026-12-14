@@ -1,5 +1,6 @@
 #include "test_harness.h"
 #include "range_fsm.h"
+#include "board_pins.h"
 
 typedef struct { range_fsm_t f; range_in_t in; range_out_t out; } sim_t;
 
@@ -361,29 +362,30 @@ TEST(ramp_starts_at_saved_lock_when_present)
 }
 
 /* ---- manual DAC_HV code target (review finding 3) ---- */
-#define VPC 0.01495f
+#define VPC BOARD_HV_V_PER_CODE   /* decision 19: 41.29 mV per code */
+#define MAXS 48                   /* 20 V/s x 0.1 s / 41.29 mV */
 
 TEST(manual_code_slew_limited)
 {
     /* far target: at most max_step codes per call */
     int32_t c = 4095;
-    c = range_manual_code_step(c, 0, 107.0f, 100.0f, 200.0f, VPC, 134, 0);
-    ASSERT_EQ(c, 4095 - 134);
-    c = range_manual_code_step(c, 0, 109.0f, 100.0f, 200.0f, VPC, 134, 0);
-    ASSERT_EQ(c, 4095 - 268);
+    c = range_manual_code_step(c, 0, 107.0f, 100.0f, 200.0f, VPC, MAXS, 0);
+    ASSERT_EQ(c, 4095 - MAXS);
+    c = range_manual_code_step(c, 0, 109.0f, 100.0f, 200.0f, VPC, MAXS, 0);
+    ASSERT_EQ(c, 4095 - 2 * MAXS);
     /* reaching a near target exactly */
-    ASSERT_EQ(range_manual_code_step(3000, 2990, 150.0f, 100.0f, 200.0f, VPC, 134, 0), 2990);
+    ASSERT_EQ(range_manual_code_step(3000, 2990, 150.0f, 100.0f, 200.0f, VPC, MAXS, 0), 2990);
     /* no move when already there */
-    ASSERT_EQ(range_manual_code_step(3000, 3000, 150.0f, 100.0f, 200.0f, VPC, 134, 0), 3000);
+    ASSERT_EQ(range_manual_code_step(3000, 3000, 150.0f, 100.0f, 200.0f, VPC, MAXS, 0), 3000);
     /* upward (lower bias) is slew limited too */
-    ASSERT_EQ(range_manual_code_step(2000, 4095, 150.0f, 100.0f, 200.0f, VPC, 134, 0), 2134);
+    ASSERT_EQ(range_manual_code_step(2000, 4095, 150.0f, 100.0f, 200.0f, VPC, MAXS, 0), 2000 + MAXS);
 }
 
 TEST(manual_code_clamped_to_hv_max)
 {
-    /* bias 148 V, hv_max 150 V: at most 2 V / 14.95 mV = 133 codes down */
+    /* bias 148 V, hv_max 150 V: at most 2 V / 41.29 mV = 48 codes down */
     int32_t n = range_manual_code_step(3000, 0, 148.0f, 100.0f, 150.0f, VPC, 500, 0);
-    ASSERT_TRUE(n >= 3000 - 134 && n <= 3000 - 133 + 1);
+    ASSERT_TRUE(n >= 3000 - 49 && n <= 3000 - 48);
     /* at the limit: no further move */
     ASSERT_EQ(range_manual_code_step(3000, 0, 150.0f, 100.0f, 150.0f, VPC, 500, 0), 3000);
     /* above the limit already: pulled back (code goes up) even though the target asks for lower */
@@ -392,10 +394,19 @@ TEST(manual_code_clamped_to_hv_max)
 
 TEST(manual_code_clamped_to_hv_min)
 {
-    /* bias 102 V, hv_min 100 V: at most 133 codes up */
+    /* bias 102 V, hv_min 100 V: at most 48 codes up */
     int32_t n = range_manual_code_step(2000, 4095, 102.0f, 100.0f, 200.0f, VPC, 500, 0);
-    ASSERT_TRUE(n >= 2000 + 133 && n <= 2000 + 134);
+    ASSERT_TRUE(n >= 2000 + 48 && n <= 2000 + 49);
     ASSERT_EQ(range_manual_code_step(2000, 4095, 100.0f, 100.0f, 200.0f, VPC, 500, 0), 2000);
+}
+
+TEST(manual_code_below_hv_min_is_not_pulled_up)
+{
+    /* The self-test sits at the 0xFFF floor (about 50 V) which is below hv_min 100 V: a step toward
+     * higher bias is allowed, a step toward lower bias is not, and nothing forces the bias up. */
+    ASSERT_EQ(range_manual_code_step(4095, 4095 - 60, 50.3f, 100.0f, 200.0f, VPC, 500, 0), 4095 - 60);
+    ASSERT_EQ(range_manual_code_step(4095, 4095, 50.3f, 100.0f, 200.0f, VPC, 500, 0), 4095);
+    ASSERT_EQ(range_manual_code_step(4000, 4095, 54.0f, 100.0f, 200.0f, VPC, 500, 0), 4000);
 }
 
 TEST(manual_code_open_loop_bound)

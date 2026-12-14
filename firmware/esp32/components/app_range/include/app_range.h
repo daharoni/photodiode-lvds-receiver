@@ -37,7 +37,7 @@ bool app_range_is_auto(void);
 
 /** Manual DAC_HV code target (console `dac hv`, CAN dac_hv, self-test slope
  *  step) while HV is ON and the loop is in manual mode. The range task moves
- *  the code toward it at most 134 codes per 100 ms and keeps the modelled bias
+ *  the code toward it at most 48 codes (20 V/s) per 100 ms and keeps the modelled bias
  *  within [hv_min, hv_max] and the code above the open-loop bound (hv_gate.h
  *  hvg_code_min). ESP_ERR_INVALID_STATE in auto mode or when HV is not ON,
  *  ESP_ERR_INVALID_ARG above 0xFFF. */

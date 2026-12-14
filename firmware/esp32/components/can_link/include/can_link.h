@@ -61,11 +61,21 @@ void can_link_tec_rec(uint8_t *tec, uint8_t *rec);
 /** Frames received since boot (any ID). */
 uint32_t can_link_rx_count(void);
 
-/** README s.8 step 7: with a quiet bus (no frame for 500 ms) re-create the node
- *  in self-test + loopback mode, send 8 frames and count the frames received
+/** Permit ONE physical loopback test (the next can_link_selftest_loopback()
+ *  call). Called only by the console `can txtest`: ESP-IDF's TWAI loopback mode
+ *  also drives the bus (v5.5.5 docs), so the module must not do it on its own
+ *  (decision 14: no CAN transmit without positive evidence of a receiver CAN
+ *  bus). */
+void can_link_arm_tx_test(void);
+bool can_link_tx_test_armed(void);
+
+/** README s.8 step 7: only when armed (can_link_arm_tx_test) and not in bus
+ *  mode, and with a quiet bus (no frame for 500 ms): re-create the node in
+ *  self-test + loopback mode, send 8 frames and count the frames received
  *  back, then restore the previous mode. ESP_OK only if all 8 came back and
- *  TEC = REC = 0. ESP_ERR_INVALID_STATE if the bus is not quiet (the caller
- *  reports `skip`). *frames_ok gets the count. UNRESOLVED: whether loopback
+ *  TEC = REC = 0. ESP_ERR_NOT_ALLOWED if not armed or in bus mode,
+ *  ESP_ERR_INVALID_STATE if the bus is not quiet (the caller reports `skip`
+ *  in both cases). *frames_ok gets the count. UNRESOLVED: whether loopback
  *  through the unterminated SN65HVD230 is clean (bench check, README s.8). */
 esp_err_t can_link_selftest_loopback(int *frames_ok);
 

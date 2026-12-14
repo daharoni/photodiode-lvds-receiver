@@ -1,6 +1,8 @@
 /* test_hv_gate.c - host tests of the HV gate state machine (hv_gate.c).
- * Plant model: bias = 104 V + (0xFFF - code) x 14.95 mV while HV_DIS is low
- * (PROPOSED numbers from README s.1; not measured), 5 V while it is high.
+ * Plant model: bias = BOARD_HV_V_AT_SAFE_CODE (50.33 V) + (0xFFF - code) x
+ * BOARD_HV_V_PER_CODE (41.29 mV) while HV_DIS is low (decision 19, calculated,
+ * not measured; instantaneous and ideal here, the dynamic plant is in
+ * test_hv_gate_plant.c), 5 V while it is high.
  * These tests exercise the logic only; nothing here says anything about the
  * real supply. */
 #include "test_harness.h"
@@ -254,8 +256,8 @@ TEST(ramp_reaches_target_and_obeys_slew)
         }
     }
     ASSERT_EQ(hvg_state(&c.g), HVG_ON);
-    ASSERT_TRUE(max_step <= 150);
-    ASSERT_TRUE(max_step <= 134);                /* 20 V/s x 100 ms / 14.95 mV */
+    ASSERT_TRUE(max_step <= 50);
+    ASSERT_TRUE(max_step <= 48);                 /* 20 V/s x 100 ms / 41.29 mV */
     ASSERT_NEAR(plant_bias(&c), 150.0, 2.0);
 }
 
@@ -265,7 +267,7 @@ TEST(ramp_timeout_raises_hv_under)
     c.plant_max_v = 110.0f;                      /* supply saturates: bias follows, target unreachable */
     c.in.ramp_target_v = 150.0f;
     ASSERT_TRUE(request(&c, true, 0, 0));
-    run_ms(&c, 9500);
+    run_ms(&c, HVG_RAMP_TIMEOUT_MS - 500);
     ASSERT_TRUE(!hvg_hv_dis(&c.g));
     ASSERT_EQ(hvg_state(&c.g), HVG_RAMP_UP);
     run_ms(&c, 1200);
@@ -277,18 +279,19 @@ TEST(ramp_timeout_raises_hv_under)
 
 TEST(code_min_formula_and_open_loop_bound)
 {
-    /* 0xFFF - (hv_max + 5 - 104) / 0.01495 */
-    ASSERT_EQ(hvg_code_min(110.0f), 4095 - (int)((115.0f - 104.0f) / BOARD_HV_V_PER_CODE));
-    ASSERT_EQ(hvg_code_min(150.0f), 4095 - (int)((155.0f - 104.0f) / BOARD_HV_V_PER_CODE));
-    ASSERT_EQ(hvg_code_min(200.0f), 0);          /* bound inactive with the nominal 61 V DAC span */
-    ASSERT_EQ(hvg_code_min(50.0f), 0xFFF);
+    /* 0xFFF - (hv_max + 5 - 42.6) / 0.04129 (cold-floor reference) */
+    ASSERT_EQ(hvg_code_min(110.0f), 4095 - (int)((115.0f - BOARD_HV_V_AT_SAFE_CODE_COLD) / BOARD_HV_V_PER_CODE));
+    ASSERT_EQ(hvg_code_min(150.0f), 4095 - (int)((155.0f - BOARD_HV_V_AT_SAFE_CODE_COLD) / BOARD_HV_V_PER_CODE));
+    ASSERT_EQ(hvg_code_min(200.0f), 162);        /* the default hv_max: active with the 169 V DAC span */
+    ASSERT_EQ(hvg_code_min(220.0f), 0);          /* above about 210 V the bound is 0 */
+    ASSERT_EQ(hvg_code_min(30.0f), 0xFFF);
     /* The ramp never writes below the bound even if the bias lags (half gain). */
     ctx_t c; ctx_init(&c);
     c.in.hv_max_v = 110.0f;
     c.in.ramp_target_v = 110.0f;
     c.plant_gain = 0.5f;
     ASSERT_TRUE(request(&c, true, 0, 0));
-    run_ms(&c, 5000);
+    run_ms(&c, 8000);
     ASSERT_TRUE(c.min_code_written >= hvg_code_min(110.0f));
     ASSERT_TRUE(c.min_code_written <= hvg_code_min(110.0f) + 140);   /* and it did walk to it */
 }
@@ -304,14 +307,14 @@ TEST(bias_not_following_trips_hv_under)
     ASSERT_TRUE((c.faults & FAULT_HV_UNDER) != 0);
     ASSERT_EQ(c.g.last_reason, HVG_R_NOT_FOLLOWING);
     ASSERT_TRUE(0xFFF - c.min_code_written > HVG_NF_CODES);
-    ASSERT_TRUE(0xFFF - c.min_code_written < HVG_NF_CODES + 2 * HVG_MAX_STEP_CODES);   /* walk stopped soon after 400 */
+    ASSERT_TRUE(0xFFF - c.min_code_written < HVG_NF_CODES + 2 * HVG_MAX_STEP_CODES);   /* walk stopped soon after 150 */
 }
 
 TEST(per_request_cap_is_enforced_by_the_machine)
 {
     ctx_t c; ctx_init(&c);
     c.in.hv_max_v = 200.0f;
-    ASSERT_TRUE(request(&c, true, 120.0f, 100.0f));   /* self-test: cap 120 V, stay at the floor */
+    ASSERT_TRUE(request(&c, true, 120.0f, 35.0f));    /* self-test: cap 120 V, target under the floor (about 50 V): stay at 0xFFF */
     run_ms(&c, 2500);
     ASSERT_EQ(hvg_state(&c.g), HVG_ON);               /* pinned at 0xFFF counts as arrival */
     ASSERT_EQ(c.code, 0xFFF);
@@ -355,8 +358,8 @@ TEST(ramp_down_slew_and_hv_dis_high_only_at_safe_code)
     ASSERT_TRUE(hvg_hv_dis(&c.g));
     ASSERT_TRUE(!dis_before_safe);
     ASSERT_EQ(c.code, 0xFFF);
-    ASSERT_TRUE(max_step <= 335);                     /* ceil(50 V/s x 0.1 s / 14.95 mV) */
-    ASSERT_TRUE(steps >= (0xFFF - start) / 335);
+    ASSERT_TRUE(max_step <= 122);                     /* ceil(50 V/s x 0.1 s / 41.29 mV) */
+    ASSERT_TRUE(steps >= (0xFFF - start) / 122);
     /* off then on again is accepted (no safe write pending) */
     ASSERT_TRUE(request(&c, true, 0, 0));
 }

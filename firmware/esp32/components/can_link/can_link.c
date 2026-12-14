@@ -10,7 +10,13 @@
  *  - the TX queue stores POINTERS to twai_frame_t, so frames and buffers must
  *    stay valid until on_tx_done (esp_twai_onchip.c: tx_mount_queue holds
  *    twai_frame_t *): this file uses a static slot pool released in on_tx_done;
- *  - a listen-only node refuses transmit (ESP_ERR_NOT_SUPPORTED).
+ *  - a listen-only node refuses transmit (ESP_ERR_NOT_SUPPORTED);
+ *  - enable_loopback does NOT keep the frames off the bus: the ESP-IDF v5.5.5
+ *    docs (docs/en/api-reference/peripherals/twai.rst, twai_onchip_node_config_t
+ *    flags) say the node "will receive its own transmitted messages ... while
+ *    also transmitting them to the bus", and enable_self_test only drops the
+ *    ACK requirement. So the self-test loopback physically drives TWAI TX and
+ *    is armed explicitly (decision 14, can_link_arm_tx_test()).
  */
 #include "can_link.h"
 #include <inttypes.h>
@@ -76,6 +82,7 @@ static volatile uint32_t s_rx_count, s_tx_ok, s_tx_fail, s_rx_drop, s_bus_err;
 static volatile int64_t s_last_rx_us;
 static volatile int64_t s_last_link_all_us;
 static volatile bool s_master_seen;
+static volatile bool s_txtest_armed;      /* one-shot permission for the physical loopback test */
 static volatile uint8_t s_my_nibble = 0;   /* last LINK_ALL nibble for this node */
 static volatile bool s_my_nibble_ok;
 static uint8_t s_mac[6];
@@ -614,6 +621,9 @@ esp_err_t can_link_start(void)
     return ESP_OK;
 }
 
+void can_link_arm_tx_test(void) { s_txtest_armed = true; }
+bool can_link_tx_test_armed(void) { return s_txtest_armed; }
+
 esp_err_t can_link_selftest_loopback(int *frames_ok)
 {
     if (frames_ok) {
@@ -622,6 +632,13 @@ esp_err_t can_link_selftest_loopback(int *frames_ok)
     if (!s_cfg_mtx || !s_node) {
         return ESP_ERR_INVALID_STATE;
     }
+    /* Decision 14: without positive evidence of a receiver CAN bus the module never transmits. The
+     * loopback test drives the TX pin (see the header comment), so it needs the explicit one-shot arm
+     * from the console (`can txtest`) and is never run in bus mode. */
+    if (s_mode == CAN_MODE_BUS || !s_txtest_armed) {
+        return ESP_ERR_NOT_ALLOWED;
+    }
+    s_txtest_armed = false;
     if ((esp_timer_get_time() - s_last_rx_us) < (int64_t)LOOPBACK_QUIET_MS * 1000 && s_rx_count > 0) {
         return ESP_ERR_INVALID_STATE;      /* active bus: caller reports skip */
     }

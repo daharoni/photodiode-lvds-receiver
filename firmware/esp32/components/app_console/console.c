@@ -178,11 +178,11 @@ static int cmd_dac(int argc, char **argv)
             printf("err refused hv-enabled\n");
             return 0;
         }
-        esp_err_t e = mcp4728_write_eeprom_defaults();
-        mcp4728_regs_t r;
-        if (e == ESP_OK) e = mcp4728_read_all(&r);
-        if (e == ESP_OK && !mcp4728_eeprom_defaults_ok(&r)) e = ESP_FAIL;
-        return done(e, "provisioned; reboot to verify");
+        /* Same logic and the same one-write-per-power-cycle guard as boot step 4. */
+        dacprov_result_t res = DACPROV_READ_FAILED;
+        esp_err_t e = mcp4728_provision(&res, NULL);
+        printf("dac provision: %s\n", dacprov_result_name(res));
+        return done(e, "provisioned or already correct; reboot to verify");
     }
     return usage("dac hv <code>|show|provision [confirm]");
 }
@@ -329,7 +329,18 @@ static int cmd_can(int argc, char **argv)
         printf("ok heartbeat_age_ms=%lu\n", (unsigned long)can_link_heartbeat_age_ms());
         return 0;
     }
-    return usage("can stat");
+    if (argc == 2 && strcmp(argv[1], "txtest") == 0) {
+        /* One-shot permission for the next selftest's physical CAN loopback (it drives the bus pins:
+         * decision 14). Refused in bus mode. */
+        if (can_link_mode() == CAN_MODE_BUS) {
+            printf("err refused bus-mode\n");
+            return 0;
+        }
+        can_link_arm_tx_test();
+        printf("ok armed: the next selftest transmits on CAN once; connect only a receiver CAN bus or a bench transceiver\n");
+        return 0;
+    }
+    return usage("can stat|txtest");
 }
 
 static int cmd_faults(int argc, char **argv)
@@ -381,7 +392,7 @@ static const esp_console_cmd_t k_cmds[] = {
     {.command = "serial", .help = "serial set <n> (write-once)", .func = cmd_serial},
     {.command = "rev", .help = "rev set <n> (write-once)", .func = cmd_rev},
     {.command = "node", .help = "node set <1..14>", .func = cmd_node},
-    {.command = "can", .help = "can stat", .func = cmd_can},
+    {.command = "can", .help = "can stat|txtest", .func = cmd_can},
     {.command = "faults", .help = "faults [clear]", .func = cmd_faults},
     {.command = "reboot", .help = "reset the module", .func = cmd_reboot},
 };

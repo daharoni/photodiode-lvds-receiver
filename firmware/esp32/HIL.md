@@ -33,7 +33,7 @@ Target name, pins and the esptool probe type are in the bench config example in 
 
 ## 4. What the bench proves, and what it cannot
 
-Proven by `selftest quick` (README s.8 steps 1-8): identity, I2C bus, MCP4728 EEPROM defaults, DAC write/readback and the VTH_MON shift, ADC windows with HV off, the GPIO pull-ups, CAN loopback through the transceiver (UNRESOLVED: loopback through an unterminated SN65HVD230 needs a first bench check), die temperature.
+Proven by `selftest quick` (README s.8 steps 1-8): identity, I2C bus, MCP4728 EEPROM defaults, DAC write/readback and the VTH_MON shift, ADC windows with HV off, the GPIO pull-ups, the CAN step, which is reported SKIPPED on this USB-only bench (the TWAI loopback drives the CAN pins, so the firmware runs it only after the console command `can txtest`, decision 14; a bench that wants it needs a CAN transceiver fixture and must send that command first; UNRESOLVED: loopback through an unterminated SN65HVD230 needs a first bench check), die temperature.
 
 Proven by `selftest full` (adds step 9): the LT8365 bias supply comes up at DAC_HV 0xFFF and settles within 95-115 V (`hv_floor_v`, PROPOSED window, UNRESOLVED until measured), the 60-code slope is 10-30 V per V, the step's 120 V absolute cap is enforced by the HV gate machine, and the bias decays after HV_DIS goes high. Run `full` in CI only after the HV safety rules for the bench are settled (200 V creepage/clearance on the module is a design rule; the bench module sits in an enclosure or on standoffs with the HV area untouched): Daniel decides. Default in CI: `quick`.
 
@@ -47,4 +47,4 @@ Not provable on this bench: anything optical (eye, BER, RSSI versus light), the 
 
 ## 6. Gate mapping
 
-Items in `docs/bringup/gates.md` that this bench covers once it exists: G1 "boot with a blank MCP4728 then provision" (manual, once per module), G1/G3 fault injection (stage 5), the clean-machine flash test (section 11 of README, by hand). The CI self-test is a regression guard, not a gate measurement; it never replaces the gate items that need instruments.
+Items in `docs/bringup/gates.md` that this bench covers once it exists: G1 "boot with a blank MCP4728" (the firmware provisions it at that boot, README s.4 step 4; manual, once per module), G1/G3 fault injection (stage 5), the clean-machine flash test (section 11 of README, by hand). The CI self-test is a regression guard, not a gate measurement; it never replaces the gate items that need instruments.

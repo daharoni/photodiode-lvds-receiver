@@ -28,6 +28,9 @@ int32_t range_manual_code_step(int32_t cur, int32_t target, float bias_v, float 
     /* code that would give hv_max / hv_min at the present bias (linear model) */
     int32_t lo = (int32_t)ceilf((float)cur - (hv_max_v - bias_v) / v_per_code);
     int32_t hi = (int32_t)floorf((float)cur + (bias_v - hv_min_v) / v_per_code);
+    if (bias_v < hv_min_v && hi < cur) {
+        hi = cur;               /* already below hv_min (the 0xFFF floor, about 50 V): never walk the bias further down, never force it up */
+    }
     if (lo < code_min) lo = code_min;
     if (hi > 0xFFF) hi = 0xFFF;
     if (hi < lo) hi = lo;

@@ -32,8 +32,8 @@ TEST(m_from_code_calibration)
     range_m_est_init(&c);
     range_m_est_set_v100(&c, 132.0f);
     range_m_est_set_code_cal(&c, 2000, 140.0f);
-    /* 100 codes lower = +1.495 V; measured bias argument is ignored */
-    ASSERT_NEAR(range_v25_from_code(&c, 1900, 0.0f), 141.495, 1e-3);
+    /* 100 codes lower = +4.129 V (41.29 mV per code, decision 19); measured bias argument is ignored */
+    ASSERT_NEAR(range_v25_from_code(&c, 1900, 0.0f), 144.129, 1e-3);
     ASSERT_NEAR(range_v25_from_code(&c, 2000, 0.0f), 140.0, 1e-3);
 }
 

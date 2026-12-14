@@ -8,8 +8,11 @@
 #include "board_i2c.h"
 #include "board_pins.h"
 #include "board_time.h"
+#include "app_safety.h"
 #include "driver/gpio.h"
+#include "esp_attr.h"
 #include "esp_log.h"
+#include "esp_system.h"
 #include "fault.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -95,24 +98,9 @@ int mcp4728_last_code(uint8_t ch) { return ch < 4 ? s_last_code[ch] : -1; }
 
 esp_err_t mcp4728_parse_read(const uint8_t raw[24], mcp4728_regs_t *out)
 {
-    /* Fig 5-15 p.45: per channel 6 bytes: input register (3) then EEPROM (3).
-     * Byte 1: RDY/BSY POR DAC1 DAC0 0 A2 A1 A0.
-     * Byte 2: VREF PD1 PD0 GX D11 D10 D9 D8.   Byte 3: D7..D0. */
-    for (int ch = 0; ch < 4; ch++) {
-        for (int k = 0; k < 2; k++) {
-            const uint8_t *p = raw + ch * 6 + k * 3;
-            if (((p[0] >> 4) & 3) != ch) {
-                return ESP_ERR_INVALID_RESPONSE;
-            }
-            mcp4728_ch_t *c = k == 0 ? &out->input[ch] : &out->eeprom[ch];
-            c->vref = (p[1] >> 7) & 1;
-            c->pd = (p[1] >> 5) & 3;
-            c->gain = (p[1] >> 4) & 1;
-            c->code = (uint16_t)(((p[1] & 0x0F) << 8) | p[2]);
-        }
-    }
-    out->rdy = (raw[0] >> 7) & 1;
-    return ESP_OK;
+    /* Fig 5-15 p.45; decoding is pure C (mcp4728_logic.c). The POR bit is not examined: it is 1 in
+     * normal powered operation (see mcp4728_logic.h). */
+    return mcp4728_decode(raw, out) ? ESP_OK : ESP_ERR_INVALID_RESPONSE;
 }
 
 esp_err_t mcp4728_read_all(mcp4728_regs_t *out)
@@ -208,21 +196,49 @@ esp_err_t mcp4728_write_eeprom_defaults(void)
         }
         vTaskDelay(ticks_at_least_1(1));
     }
-    mcp4728_regs_t r;
-    e = mcp4728_read_all(&r);
-    if (e != ESP_OK) {
-        return e;
-    }
-    return mcp4728_eeprom_defaults_ok(&r) ? ESP_OK : ESP_FAIL;
+    return ESP_OK;                       /* verification is the caller's re-read (mcp4728_provision) */
 }
 
-bool mcp4728_eeprom_defaults_ok(const mcp4728_regs_t *r)
+/* ---- provisioning wrapper (logic in mcp4728_logic.c, host-tested) ---------------- */
+#define PROV_MAGIC 0xD4C0DE20u
+static RTC_NOINIT_ATTR uint32_t s_prov_magic;      /* PROV_MAGIC = a write was attempted since the last power-on reset */
+
+static int prov_read(mcp4728_regs_t *r, void *ctx) { (void)ctx; return mcp4728_read_all(r) == ESP_OK ? 0 : -1; }
+static int prov_write(void *ctx) { (void)ctx; return mcp4728_write_eeprom_defaults() == ESP_OK ? 0 : -1; }
+
+esp_err_t mcp4728_provision(dacprov_result_t *res, mcp4728_regs_t *last)
 {
-    const mcp4728_ch_t *a = &r->eeprom[MCP4728_CH_A], *b = &r->eeprom[MCP4728_CH_B];
-    const mcp4728_ch_t *c = &r->eeprom[MCP4728_CH_C], *d = &r->eeprom[MCP4728_CH_D];
-    return c->vref == VREF_VDD && c->pd == PD_NORMAL && c->code == BOARD_DAC_HV_SAFE_CODE &&
-           b->vref == VREF_VDD && b->pd == PD_NORMAL && b->code == BOARD_DAC_TH_ZERO_CODE &&
-           a->pd == PD_NORMAL && d->pd == PD_NORMAL;                      /* README s.4 step 4 */
+    dacprov_result_t dummy;
+    if (!res) {
+        res = &dummy;
+    }
+    if (app_safety_hv_enabled()) {
+        return ESP_ERR_INVALID_STATE;       /* HV must be off for the whole procedure */
+    }
+    static bool s_checked;
+    if (!s_checked) {                       /* once per boot, or a console call would clear the flag again */
+        s_checked = true;
+        if (esp_reset_reason() == ESP_RST_POWERON) {
+            s_prov_magic = 0;               /* RTC memory content is undefined after a power-on reset */
+        }
+    }
+    dacprov_state_t st = {.attempted = (s_prov_magic == PROV_MAGIC)};
+    const dacprov_ops_t ops = {.read = prov_read, .write_defaults = prov_write, .ctx = NULL};
+    *res = dacprov_run(&st, &ops, last);
+    if (st.attempted) {
+        s_prov_magic = PROV_MAGIC;
+    }
+    switch (*res) {
+    case DACPROV_ALREADY_OK:
+    case DACPROV_WRITTEN_OK:
+        return ESP_OK;
+    case DACPROV_READ_FAILED:
+        return ESP_FAIL;                    /* FAULT_I2C_DAC already set by mcp4728_read_all */
+    default:
+        fault_set(FAULT_DAC_EEPROM);
+        ESP_LOGE(TAG, "EEPROM provisioning: %s", dacprov_result_name(*res));
+        return ESP_FAIL;
+    }
 }
 
 esp_err_t mcp4728_readback_verify(uint8_t ch, uint16_t code)
@@ -236,7 +252,7 @@ esp_err_t mcp4728_readback_verify(uint8_t ch, uint16_t code)
         return e;
     }
     const mcp4728_ch_t *c = &r.input[ch];
-    if (c->vref != VREF_VDD || c->pd != PD_NORMAL || c->code != code) {
+    if (!mcp4728_live_matches(&r, ch, code)) {
         ESP_LOGE(TAG, "readback ch%u: code 0x%03x vref %u pd %u, expected 0x%03x", (unsigned)ch,
                  (unsigned)c->code, (unsigned)c->vref, (unsigned)c->pd, (unsigned)code);
         fault_set(FAULT_I2C_DAC);

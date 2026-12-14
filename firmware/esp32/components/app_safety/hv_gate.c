@@ -26,7 +26,7 @@ void hvg_init(hvg_t *g)
 
 int hvg_code_min(float hv_max_v)
 {
-    int c = HVG_SAFE_CODE - (int)((hv_max_v + HVG_OVER_MARGIN_V - BOARD_HV_V_AT_SAFE_CODE) / BOARD_HV_V_PER_CODE);
+    int c = HVG_SAFE_CODE - (int)((hv_max_v + HVG_OVER_MARGIN_V - BOARD_HV_V_AT_SAFE_CODE_COLD) / BOARD_HV_V_PER_CODE);
     return c < 0 ? 0 : (c > HVG_SAFE_CODE ? HVG_SAFE_CODE : c);
 }
 
@@ -94,6 +94,9 @@ static float ramp_target(const hvg_t *g, const hvg_in_t *in)
 {
     float lo = in->hv_min_v, hi = in->hv_max_v < in->hv_min_v ? in->hv_min_v : in->hv_max_v;
     float t = g->target_override_v > 0 ? g->target_override_v : in->ramp_target_v;
+    if (g->target_override_v > 0 && g->target_override_v < lo) {
+        lo = g->target_override_v;      /* explicit per-request target below hv_min (self-test floor check) */
+    }
     if (t <= 0) {
         t = lo;
     }
@@ -305,7 +308,7 @@ void hvg_step(hvg_t *g, const hvg_in_t *in, hvg_out_t *out)
         if (!busy && in->sense_ok && el(now, g->last_step_ms) >= HVG_STEP_MS) {
             const int max_step = (int)fminf((float)HVG_MAX_STEP_CODES,
                                             HVG_RAMP_UP_V_PER_S * (HVG_STEP_MS / 1000.0f) / BOARD_HV_V_PER_CODE);
-            int step = (int)lroundf(err / BOARD_HV_V_PER_CODE);
+            int step = (int)lroundf(HVG_LOOP_GAIN * err / BOARD_HV_V_PER_CODE);
             step = step > max_step ? max_step : (step < -max_step ? -max_step : step);
             int code = g->code - step;      /* lower code = higher bias */
             const int cmin = hvg_code_min(in->hv_max_v);

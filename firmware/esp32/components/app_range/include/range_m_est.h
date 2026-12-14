@@ -6,6 +6,7 @@
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
+#include "board_pins.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,8 +17,9 @@ extern "C" {
 #define RANGE_M_K_PER_V       0.069f
 /* M at the V100 anchor. README s.6.4: M = 100 x exp(0.069 x (V25 - V100)). */
 #define RANGE_M_AT_V100       100.0f
-/* Nominal DAC_HV slope, README s.4 step 9c: 14.95 mV of bias per code (calculated). */
-#define RANGE_V_PER_CODE      0.01495f
+/* Nominal DAC_HV slope: the single definition is BOARD_HV_V_PER_CODE (board_pins.h,
+ * decision 19: 41.29 mV of bias per code, calculated). */
+#define RANGE_V_PER_CODE      BOARD_HV_V_PER_CODE
 /* When only VBR is known: V100 = VBR - 17.5 V. Derived from README s.6.4
  * "M = 100 sits near 130-135 V for a typical part [VBR 150 V]"; the offset
  * (15..20 V) is a guess, UNRESOLVED until `cal vop`. */

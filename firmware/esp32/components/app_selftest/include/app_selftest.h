@@ -9,7 +9,7 @@
  * shows only id and r).
  *
  * Step 9 never writes HV_DIS: it uses app_safety_hv_request(). It caps the
- * bias at 110 V absolute (README s.8 step 9) and calls app_safety_hv_off_now()
+ * bias at 120 V absolute (floor about 50 V, decision 19) (README s.8 step 9) and calls app_safety_hv_off_now()
  * on any reading above the cap.
  */
 #pragma once

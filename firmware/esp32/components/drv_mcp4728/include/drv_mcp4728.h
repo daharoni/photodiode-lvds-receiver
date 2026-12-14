@@ -10,6 +10,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "esp_err.h"
+#include "mcp4728_logic.h"   /* mcp4728_regs_t, mcp4728_eeprom_defaults_ok, dacprov_* (pure C) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -19,20 +20,6 @@ extern "C" {
 #define MCP4728_CH_B 1   /* DAC_TH */
 #define MCP4728_CH_C 2   /* DAC_HV */
 #define MCP4728_CH_D 3
-
-/** One channel as returned by the Read command (DS22187E Fig 5-15 p.45). */
-typedef struct {
-    uint8_t vref;    /* 0 = VDD, 1 = internal 2.048 V (Table 4-3 p.25) */
-    uint8_t pd;      /* power-down bits PD1:PD0, 0 = normal */
-    uint8_t gain;    /* GX, 0 = x1 */
-    uint16_t code;   /* 12-bit */
-} mcp4728_ch_t;
-
-typedef struct {
-    mcp4728_ch_t input[4];    /* DAC input registers */
-    mcp4728_ch_t eeprom[4];   /* power-on EEPROM contents */
-    bool rdy;                 /* RDY/BSY bit of the first byte: 1 = EEPROM idle */
-} mcp4728_regs_t;
 
 /** Add the I2C device (0x60, 400 kHz) to board_i2c_bus() and configure
  *  RDY/BSY (input). LDAC is configured by drv_gpio_init() (output, held
@@ -54,15 +41,23 @@ esp_err_t mcp4728_write_volatile(uint8_t ch, uint16_t code);
 /** Program the power-on defaults into EEPROM with the Sequential Write command
  *  (s.5.6.3 p.36, Fig 5-9 p.40): A normal 0, B 0x800, C 0xFFF, D normal 0, all
  *  VREF = VDD, PD = 00, gain x1. Waits for RDY/BSY (pin and bit) up to 60 ms
- *  (TWRITE 25 ms typ, 50 ms max, p.6) and re-reads. GUARDED: call only from
- *  the console `dac provision confirm` path. Does not touch HV_DIS. */
+ *  (TWRITE 25 ms typ, 50 ms max, p.6). Does not verify and does not guard
+ *  against repeats: use mcp4728_provision(). Does not touch HV_DIS. */
 esp_err_t mcp4728_write_eeprom_defaults(void);
 
-/** README s.4 step 4 criteria applied to r->eeprom: C = VDD ref, PD 00, 0xFFF;
- *  B = VDD ref, PD 00, 0x800; A and D PD 00 (normal mode). Pure function. */
-bool mcp4728_eeprom_defaults_ok(const mcp4728_regs_t *r);
+/** First-boot provisioning (decision 20, README s.4 step 4): Read, compare the
+ *  EEPROM with the defaults, and only if it differs do one Sequential Write,
+ *  wait, re-read and compare (dacprov_run). Refuses (ESP_ERR_INVALID_STATE,
+ *  nothing done) while HV is enabled. At most one write per power cycle: the
+ *  attempt flag lives in RTC no-init memory, survives software, watchdog and
+ *  brown-out resets and is cleared by a power-on reset, so a reset loop cannot
+ *  repeat the write. Returns ESP_OK for ALREADY_OK and WRITTEN_OK, otherwise
+ *  ESP_FAIL (or the I2C error) with *res set; FAULT_DAC_EEPROM is latched for
+ *  WRITE_FAILED, VERIFY_FAILED and REFUSED_REPEAT, FAULT_I2C_DAC by the I2C
+ *  helpers. *last gets the last register image read (may be NULL). */
+esp_err_t mcp4728_provision(dacprov_result_t *res, mcp4728_regs_t *last);
 
-/** Read back and require input[ch] == {vref 0, pd 0, code}. Sets FAULT_I2C_DAC
+/** Read back and require input[ch] == {vref 0, pd 0, gain x1, code} (mcp4728_live_matches). Sets FAULT_I2C_DAC
  *  on mismatch (protocol s.5 bit 0). ESP_FAIL on mismatch. */
 esp_err_t mcp4728_readback_verify(uint8_t ch, uint16_t code);
 

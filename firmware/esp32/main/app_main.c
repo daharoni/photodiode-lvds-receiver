@@ -91,7 +91,13 @@ static void boot_step_i2c(void)
 /* ---- step 4 ---------------------------------------------------------------- */
 /* Read command, compare the EEPROM against the required defaults (channel C
  * VREF = VDD, PD 00, 0xFFF; channel B VREF = VDD, PD 00, 0x800; A and D
- * normal): mcp4728_eeprom_defaults_ok() does the comparison. */
+ * normal). If it differs (a factory-blank part reads code 0 on every channel)
+ * the firmware provisions it itself, decision 20: mcp4728_provision() does
+ * Read, one Sequential Write, wait, re-read, compare. HV is off throughout:
+ * HV_DIS has been high since step 1 and no HV request can be accepted before
+ * app_safety_set_dac_verified(true) at the end of boot. A re-read that still
+ * differs latches FAULT_DAC_EEPROM; there is no second write in this power
+ * cycle (flag in RTC no-init memory, see drv_mcp4728.h). */
 static bool s_dac_eeprom_ok;
 static void boot_step_dac_verify(void)
 {
@@ -102,15 +108,16 @@ static void boot_step_dac_verify(void)
         fault_set(FAULT_I2C_DAC);
         return;
     }
-    mcp4728_regs_t r;
-    if (mcp4728_read_all(&r) != ESP_OK) {
-        fault_set(FAULT_I2C_DAC);
-        return;
-    }
-    s_dac_eeprom_ok = mcp4728_eeprom_defaults_ok(&r);
-    if (!s_dac_eeprom_ok) {
-        fault_set(FAULT_DAC_EEPROM);
-        ESP_LOGW(TAG, "DAC EEPROM defaults wrong: use `dac provision confirm`");
+    dacprov_result_t res = DACPROV_READ_FAILED;
+    mcp4728_regs_t r = {0};
+    esp_err_t e = mcp4728_provision(&res, &r);
+    s_dac_eeprom_ok = (e == ESP_OK);
+    if (res == DACPROV_WRITTEN_OK) {
+        ESP_LOGW(TAG, "DAC EEPROM was blank or wrong: provisioned (C 0x%03x, B 0x%03x) and verified",
+                 (unsigned)r.eeprom[BOARD_DAC_CH_HV].code, (unsigned)r.eeprom[BOARD_DAC_CH_TH].code);
+    } else if (!s_dac_eeprom_ok) {
+        fault_set(res == DACPROV_READ_FAILED ? FAULT_I2C_DAC : FAULT_DAC_EEPROM);
+        ESP_LOGE(TAG, "DAC EEPROM not usable: %s (%s); HV stays off", dacprov_result_name(res), esp_err_to_name(e));
     }
 }
 

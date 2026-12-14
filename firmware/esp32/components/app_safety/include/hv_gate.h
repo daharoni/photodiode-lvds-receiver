@@ -30,10 +30,21 @@ extern "C" {
 #define HVG_SAFE_CODE          0xFFF   /* README s.4 step 5: minimum bias */
 #define HVG_STEP_MS            100     /* README s.4 step 9(c): each 100 ms */
 #define HVG_RAMP_UP_V_PER_S    20.0f   /* README s.4 step 9(c), PROPOSED */
-#define HVG_MAX_STEP_CODES     150     /* README s.4 step 9(c) */
+#ifndef HVG_MAX_STEP_CODES      /* the #ifndef guards exist only so test_hv_gate_plant can rebuild with the pre-decision-19 values */
+#define HVG_MAX_STEP_CODES     50      /* README s.4 step 9(c): about 2 V; the 20 V/s slew gives 48 codes per step at 41.29 mV */
+#endif
+#ifndef HVG_LOOP_GAIN
+#define HVG_LOOP_GAIN          0.3f    /* PROPOSED: fraction of the measured error corrected per 100 ms step. 1.0 (a deadbeat step) limit-cycles by
+                                        * +-3 V in test_hv_gate_plant against a plant with a 100 ms lag, 40 V/s slew and a 100-200 ms stale ADC sample */
+#endif
 #define HVG_ARRIVE_BAND_V      2.0f    /* README s.4 step 9(d) */
 #define HVG_ARRIVE_HOLD_MS     1000    /* README s.4 step 9(d) */
-#define HVG_RAMP_TIMEOUT_MS    10000   /* README s.4 step 9(d) */
+#ifndef HVG_RAMP_TIMEOUT_MS
+#define HVG_RAMP_TIMEOUT_MS    15000   /* README s.4 step 9(d). The whole DAC span is 169 V (50.3 to
+                                        * 219.4 V at 25 C, the same span at any temperature), 169 V / 20 V/s = 8.5 s plus
+                                        * the 1 s arrival dwell = 9.5 s before step latency and the damped approach, so the
+                                        * 10 s used with the old 104 V floor has no margin; 15 s keeps about 5 s */
+#endif
 #define HVG_RAMP_DOWN_V_PER_S  50.0f   /* README s.4 step 10 */
 #define HVG_ARM_TIMEOUT_MS     2000    /* UNRESOLVED: 0xFFF write+readback not done in time */
 #define HVG_DOWN_TIMEOUT_MS    10000   /* UNRESOLVED: turn-off walk not finished: HV_DIS goes high anyway */
@@ -44,10 +55,12 @@ extern "C" {
 #define HVG_SENSE_STALE_MS     500     /* UNRESOLVED: first guess (sense round about 100 ms) */
 #define HVG_STUCK_V            20.0f   /* protocol s.5 bit 5 */
 #define HVG_STUCK_AFTER_MS     30000   /* protocol s.5 bit 5 */
-/* "Bias not following" (finding 4, PROPOSED): code moved more than 400 codes
- * (about 6 V at 14.95 mV per code) below 0xFFF while the measured bias has
+/* "Bias not following" (finding 4, PROPOSED): code moved more than 150 codes
+ * (about 6 V at 41.29 mV per code) below 0xFFF while the measured bias has
  * not risen 2 V above the bias seen when the code left the floor. */
-#define HVG_NF_CODES           400
+#ifndef HVG_NF_CODES
+#define HVG_NF_CODES           150
+#endif
 #define HVG_NF_RISE_V          2.0f
 #define HVG_FLOOR_REFRESH_CODES 20     /* baseline is refreshed while the code is within 20 of 0xFFF */
 
@@ -119,16 +132,21 @@ typedef struct {
 void hvg_init(hvg_t *g);
 
 /** Lowest DAC code allowed for a given hv_max (open-loop bound, finding 4):
- *  0xFFF - (hv_max + 5 - BOARD_HV_V_AT_SAFE_CODE) / BOARD_HV_V_PER_CODE,
- *  clamped to 0..0xFFF. Note: with the nominal 14.95 mV per code the DAC spans
- *  only about 61 V, so for hv_max above about 160 V the bound is 0 (inactive)
- *  and the not-following trip is the only protection. */
+ *  0xFFF - (hv_max + 5 - BOARD_HV_V_AT_SAFE_CODE_COLD) / BOARD_HV_V_PER_CODE,
+ *  clamped to 0..0xFFF. Reference is the COLD floor (42.6 V at 15 C) so the loop
+ *  can reach hv_max at any temperature (a 25 C reference stopped 2.7 V short of
+ *  hv_max at 15 C: caught by the plant test). The bias at the bound is
+ *  hv_max + 5 + (floor(T) - 42.6): hv_max + 5 V at 15 C, +12.7 V at 25 C,
+ *  +17.8 V at 35 C (calculated). The closed-loop HV_OVER trip (hv_max + 5 V)
+ *  is the primary protection; this bound is only the open-loop backstop
+ *  (PROPOSED). Default hv_max 200 V gives code 162. */
 int hvg_code_min(float hv_max_v);
 
 /** One on or off request. on: returns true if accepted (also when already ON:
  *  idempotent, nothing restarts). false: refused. cap_v: per-request absolute
  *  bias cap (0 = hv_max + 5 V), target_v: per-request ramp target (<= 0 =
- *  follow in->ramp_target_v). off: always true; starts the commanded ramp
+ *  follow in->ramp_target_v; a positive value below hv_min is honoured, which
+ *  is how the self-test stays at the 0xFFF floor, about 50 V). off: always true; starts the commanded ramp
  *  down from ON or RAMP_UP, aborts ARMING. */
 bool hvg_request(hvg_t *g, bool on, const hvg_in_t *in, float cap_v, float target_v);
 

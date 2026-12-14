@@ -144,7 +144,9 @@ typedef struct {
  *  pure, host-tested). cur: code now; target: requested code 0..0xFFF;
  *  bias_v: measured bias; the move is limited so that the MODELLED bias
  *  bias_v + (cur - next) x v_per_code stays within [hv_min_v, hv_max_v]
- *  (a bias already outside is pulled back toward the range); next never goes
+ *  (a bias already above hv_max is pulled back; a bias already below hv_min,
+ *  e.g. the self-test at the 0xFFF floor of about 50 V, is not pulled up and
+ *  the code is simply not allowed to lower it further); next never goes
  *  below code_min (open-loop bound) or above 0xFFF; |next - cur| <= max_step.
  *  Higher code = lower bias. Returns the code to write next (== cur: no move). */
 int32_t range_manual_code_step(int32_t cur, int32_t target, float bias_v, float hv_min_v, float hv_max_v,

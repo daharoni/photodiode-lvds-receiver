@@ -48,18 +48,20 @@ static const char *TAG = "selftest";
 #define TEMP_MAX_DC            600      /* step 8: 60 C */
 #define CAN_FRAMES             8        /* step 7 */
 #define HV_ABS_CAP_V           120.0f   /* step 9 (finding 5): per-request cap, enforced in hv_gate (hvg), PROPOSED */
-#define HV_FLOOR_MIN_V         95.0f    /* step 9: floor window 95-115 V, PROPOSED, UNRESOLVED until measured */
-#define HV_FLOOR_MAX_V         115.0f   /* (README s.1: about 104-110 V at code 0xFFF, calculated) */
+#define HV_FLOOR_MIN_V         40.0f    /* step 9: floor window 40-60 V, PROPOSED, UNRESOLVED until measured */
+#define HV_FLOOR_MAX_V         60.0f    /* (decision 19: 50.3 V at code 0xFFF and 25 C, 42.6-55.4 V over 15-35 C, calculated) */
+#define HV_SELFTEST_TARGET_V   35.0f    /* ramp target below any floor, so the code stays pinned at 0xFFF (the gate
+                                         * treats "pinned at 0xFFF with the bias above target" as arrival) */
 #define HV_SETTLE_STABLE_MS    2000     /* step 9: bias stable for 2 s ... */
 #define HV_SETTLE_TOL_V        1.0f     /* ... within 1 V */
 #define HV_SETTLE_TIMEOUT_S    12       /* PROPOSED: overall wait for ON + settle (hv_gate arrival takes 1 s) */
-#define HV_SLOPE_MIN           10.0f    /* step 9: 10..30 V per V (nominal 18.5, calculated) */
-#define HV_SLOPE_MAX           30.0f
-#define HV_SLOPE_CODES         60       /* step 9 (finding 5): DAC step of at most 60 codes (about 0.9 V of bias) */
+#define HV_SLOPE_MIN           40.0f    /* step 9: 40..65 V per V (nominal 51.3 = Rt/Rd = 8.2 M / 160 k, calculated) */
+#define HV_SLOPE_MAX           65.0f
+#define HV_SLOPE_CODES         60       /* step 9 (finding 5): DAC step of at most 60 codes (about 2.5 V of bias) */
 #define HV_SLOPE_SETTLE_MS     600      /* PROPOSED */
 #define HV_DECAY_V             30.0f    /* step 9: wait until bias below 30 V ... */
 #define HV_DECAY_TIMEOUT_S     30       /* ... or 30 s */
-#define DAC_V_PER_CODE         (3.3f / 4096.0f)
+#define DAC_V_PER_CODE         (BOARD_DAC_VREF_V / 4096.0f)
 #define POLL_MS                100      /* sense round is about 100 ms (sense.h) */
 
 #define MAX_STEPS              9
@@ -321,7 +323,11 @@ static void st_can(void)
         return;
     }
     esp_err_t e = can_link_selftest_loopback(&n);
-    if (e == ESP_ERR_INVALID_STATE) {
+    if (e == ESP_ERR_NOT_ALLOWED) {
+        /* Decision 14: TWAI loopback also drives the bus, so a standalone module on a laptop never runs it
+         * on its own. `can txtest` arms one run (bench use). */
+        step("can", R_SKIP, "SKIPPED tx silent; arm: can txtest");
+    } else if (e == ESP_ERR_INVALID_STATE) {
         step("can", R_SKIP, "bus not quiet rx %" PRIu32, can_link_rx_count());
     } else {
         step("can", e == ESP_OK ? R_PASS : R_FAIL, "%d/%d frames", n, CAN_FRAMES);
@@ -373,20 +379,13 @@ static void hv_finish(void)
     }
 }
 
-/* Step 9 (finding 5): enable at 0xFFF (the ramp target is hv_min, below the
+/* Step 9 (finding 5): enable at 0xFFF (the ramp target is 35 V, below the
  * hardware floor, so the code stays pinned at 0xFFF), wait for the bias to
- * settle, record it as hv_floor_v and require 95-115 V; then a slope step of
- * 60 codes. The absolute cap (120 V) is a per-request input of the hv_gate
+ * settle, record it as hv_floor_v and require 40-60 V (decision 19); then a
+ * slope step of 60 codes (about 2.5 V) that must show 40-65 V per DAC volt. The absolute cap (120 V) is a per-request input of the hv_gate
  * machine, which raises HV_DIS and HV_OVER itself. */
 static void st_hv(void)
 {
-    int32_t hv_min_dv = 1000;
-    params_get_i32(PARAM_HV_MIN, &hv_min_dv);
-    const float hv_min = hv_min_dv / 10.0f;
-    if (hv_min > HV_FLOOR_MAX_V) {
-        step("hv", R_SKIP, "hv_min %.0f V too high", (double)hv_min);
-        return;
-    }
     if (step_result("dac_eeprom") != R_PASS || step_result("dac_rw") != R_PASS || step_result("adc") != R_PASS) {
         step("hv", R_SKIP, "precondition failed");
         return;
@@ -394,7 +393,7 @@ static void st_hv(void)
     s_hv_peak_v = 0;
     s_hv_floor_v = 0;
     int64_t t_req = esp_timer_get_time();
-    esp_err_t e = app_safety_hv_request_ex(true, HV_ABS_CAP_V, hv_min);
+    esp_err_t e = app_safety_hv_request_ex(true, HV_ABS_CAP_V, HV_SELFTEST_TARGET_V);
     if (e != ESP_OK) {
         step("hv", R_FAIL, "enable refused %s", esp_err_to_name(e));
         return;
@@ -439,7 +438,7 @@ static void st_hv(void)
         s_hv_floor_v = 0.5f * (lo + hi);
         if (s_hv_floor_v < HV_FLOOR_MIN_V || s_hv_floor_v > HV_FLOOR_MAX_V) {
             res = R_FAIL;
-            snprintf(d, sizeof(d), "floor %.1f V off 95-115", (double)s_hv_floor_v);
+            snprintf(d, sizeof(d), "floor %.1f V off 40-60", (double)s_hv_floor_v);
         } else {
             /* slope: bias change per DAC volt for a small code step, then back to the floor code */
             float v0 = 0, v1 = 0;

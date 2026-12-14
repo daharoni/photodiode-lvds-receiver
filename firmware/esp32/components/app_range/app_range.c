@@ -24,8 +24,8 @@ static const char *TAG = "range";
 #define RANGE_TASK_PRIO         8        /* README s.3 task table */
 #define RANGE_TASK_STACK        4096     /* PROPOSED */
 #define RANGE_PERIOD_MS         100      /* README s.3 task table */
-#define DAC_STEP_MAX_CODES      134      /* 20 V/s x 0.1 s / 14.95 mV per code (README s.4 step 9c slew), under the 150-code cap */
-#define DAC_DEADBAND_V          0.3f     /* PROPOSED: no write inside +-0.3 V (20 codes) */
+#define DAC_STEP_MAX_CODES      ((int32_t)(HVG_RAMP_UP_V_PER_S * (RANGE_PERIOD_MS / 1000.0f) / BOARD_HV_V_PER_CODE))   /* 20 V/s x 0.1 s / 41.29 mV = 48 codes (README s.4 step 9c slew), under the 50-code cap */
+#define DAC_DEADBAND_V          0.3f     /* PROPOSED: no write inside +-0.3 V (7 codes at 41.29 mV) */
 #define MANUAL_TRIM_DONE_V      0.5f     /* PROPOSED */
 #define MANUAL_SET_CHANGE_V     0.05f    /* PROPOSED: hv_set change that restarts the one-shot trim */
 #define DAC_RESYNC_CYCLES       20       /* re-read the MCP4728 every 2 s, PROPOSED */
@@ -125,7 +125,7 @@ static void dac_step(float target_v, float bias_v, float hv_max_v)
     if (app_safety_hv_state() != HV_ON) {
         return;                         /* the gate owns the DAC during ramps (review finding 2) */
     }
-    int32_t d = (int32_t)lroundf(err / BOARD_HV_V_PER_CODE);
+    int32_t d = (int32_t)lroundf(HVG_LOOP_GAIN * err / BOARD_HV_V_PER_CODE);   /* same damped gain as the soft start */
     if (d > DAC_STEP_MAX_CODES) d = DAC_STEP_MAX_CODES;
     if (d < -DAC_STEP_MAX_CODES) d = -DAC_STEP_MAX_CODES;
     int32_t code = (int32_t)s_code - d;
@@ -232,6 +232,16 @@ static void range_task(void *arg)
             if (hs == HV_ON || hs == HV_RAMP) {
                 mcp4728_regs_t r;
                 if (mcp4728_read_all(&r) == ESP_OK) {
+                    if (hs == HV_ON && controlled_prev && app_safety_hv_state() == HV_ON &&   /* re-checked after the read: a commanded turn-off may have written meanwhile */
+                        !mcp4728_live_matches(&r, BOARD_DAC_CH_HV, s_code)) {
+                        /* Live register differs from the last code this task wrote: the DAC reset or
+                         * lost a write (decision 20 item 4). The POR bit is NOT used: it reads 1 in
+                         * normal operation (DS22187E Fig 5-15 p.45). I2C_DAC is a blocking fault, so
+                         * the safety task raises HV_DIS. */
+                        ESP_LOGE(TAG, "DAC_HV readback 0x%03x != written 0x%03x: HV off",
+                                 (unsigned)r.input[BOARD_DAC_CH_HV].code, (unsigned)s_code);
+                        fault_set(FAULT_I2C_DAC);
+                    }
                     s_code = r.input[BOARD_DAC_CH_HV].code;     /* adopt what safety wrote */
                 }
             }
